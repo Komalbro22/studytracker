@@ -1,0 +1,26 @@
+name: admin
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.0-154.0.dev
+
+dependencies:
+  flutter:
+    sdk: flutter
+  go_router: ^17.1.0
+  google_fonts: ^8.0.2
+  intl: ^0.20.2
+  provider: ^6.1.5+1
+  supabase_flutter: ^2.12.0
+  fl_chart: ^0.69.2
+  data_table_2: ^2.5.15
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
