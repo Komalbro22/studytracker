@@ -38,7 +38,11 @@ Future<void> main() async {
     anonKey: AppConstants.supabaseAnonKey,
   );
 
-  await NotificationService().initialize();
+  try {
+    await NotificationService().initialize().timeout(const Duration(seconds: 3));
+  } catch (e) {
+    debugPrint('Notification initialization timed out or failed: $e');
+  }
 
   runApp(
     MultiProvider(
