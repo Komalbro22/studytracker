@@ -37,6 +37,17 @@ jobs:
           echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" >> app/android/key.properties
           echo "storeFile=upload-keystore.jks" >> app/android/key.properties
 
+      - name: Update Version in pubspec.yaml
+        run: |
+          sed -i 's/version: .*/version: 1.0.${{ github.run_number }}+${{ github.run_number }}/' app/pubspec.yaml
+          grep "version:" app/pubspec.yaml
+
+      - name: Generate App Icons
+        run: |
+          flutter pub get
+          flutter pub run flutter_launcher_icons:main
+        working-directory: app
+
       - name: Build App Bundle
         run: flutter build appbundle --release
         working-directory: app
