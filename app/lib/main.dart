@@ -37,6 +37,8 @@ Future<void> main() async {
     anonKey: AppConstants.supabaseAnonKey,
   );
 
+  await NotificationService().initialize();
+
   runApp(
     MultiProvider(
       providers: AppProviders.providers,
