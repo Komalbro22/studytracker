@@ -69,8 +69,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Provider.of<AuthProvider>(context);
-    final profile = auth.profile;
+    final authProvider = Provider.of<AuthProvider>(context);
+    final profile = authProvider.profile;
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -290,7 +290,6 @@ class _SignupScreenState extends State<SignupScreen> {
 class _SocialButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String iconPath;
   final VoidCallback onTap;
 
   const _SocialButton({

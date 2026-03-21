@@ -10,6 +10,15 @@ import 'analytics_provider.dart';
 import 'template_provider.dart';
 import 'notification_provider.dart';
 
+export 'auth_provider.dart';
+export 'exam_provider.dart';
+export 'plan_provider.dart';
+export 'session_provider.dart';
+export 'flashcard_provider.dart';
+export 'analytics_provider.dart';
+export 'template_provider.dart';
+export 'notification_provider.dart';
+
 class AppProviders {
   static List<SingleChildWidget> providers = [
     ChangeNotifierProvider(create: (_) => AuthProvider()),
