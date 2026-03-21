@@ -24,6 +24,7 @@ import 'package:app/screens/template_browser_screen.dart';
 import 'package:app/screens/exam_detail_screen.dart';
 import 'package:app/screens/subject_detail_screen.dart';
 import 'package:app/screens/notifications_screen.dart';
+import 'package:app/services/notification_service.dart';
 import 'package:app/screens/manual_add_exam_screen.dart';
 import 'package:app/screens/flashcard_review_screen.dart';
 import 'package:app/screens/forgot_password_screen.dart';
