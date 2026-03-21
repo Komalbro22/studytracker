@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/profile.dart';
 import 'supabase_service.dart';
 
@@ -95,27 +96,20 @@ class AuthService {
 
   Future<Profile> signInWithGoogle() async {
     try {
-      final googleSignIn = GoogleSignIn();
-      final googleUser = await googleSignIn.signIn();
-      if (googleUser == null) throw const AuthException('Google Sign-In cancelled');
+      final success = await _supabase.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? null : 'studytracker://auth-callback',
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
       
-      final googleAuth = await googleUser.authentication;
-      final idToken = googleAuth.idToken;
-      final accessToken = googleAuth.accessToken;
-
-      if (idToken == null) {
-        throw const AuthException('No ID Token found.');
+      if (!success) {
+        throw const AuthException('OAuth sign in failed');
       }
 
-      await _supabase.auth.signInWithIdToken(
-        provider: OAuthProvider.google,
-        idToken: idToken,
-        accessToken: accessToken,
-      );
-
+      // Listeners via onAuthStateChange will handle caching Profile once returning to app
+      // We'll return an empty profile or current here since UI will respond to authStateChanges
       final profile = await getCurrentProfile();
-      if (profile == null) throw const AuthException('Profile creation failed');
-      return profile;
+      return profile ?? Profile(id: '', email: '', fullName: 'Loading...');
     } catch (e) {
       throw AuthException('Google Sign-In failed: $e');
     }

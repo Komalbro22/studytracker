@@ -462,7 +462,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: () => context.read<PlanProvider>().generateFreshPlan(),
+            onPressed: () async {
+              await context.read<PlanProvider>().generateFreshPlan();
+              if (mounted) context.go('/ai-plan');
+            },
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary),
             child: const Text('Generate with AI ✨'),
           ),
@@ -481,16 +484,35 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 16),
         Consumer<ExamProvider>(
-          builder: (context, examProv, _) {
-             // In a real app, you'd fetch subjects here. Showing mock for now.
+          builder: (context, examProvider, _) {
+             if (examProvider.isLoading) return _buildShimmer(height: 140);
+             if (examProvider.subjects.isEmpty) {
+                return Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.surfaceElevated),
+                  ),
+                  child: const Text('No subjects added yet.', style: TextStyle(color: Colors.white70)),
+                );
+             }
              return SingleChildScrollView(
                scrollDirection: Axis.horizontal,
                child: Row(
-                 children: [
-                   _buildSubjectCard('Mathematics', 0.65, AppTheme.primary),
-                   _buildSubjectCard('Physics', 0.42, AppTheme.accent),
-                   _buildSubjectCard('Chemistry', 0.88, AppTheme.amber),
-                 ],
+                 children: examProvider.subjects.map((subject) {
+                   final colorCode = int.tryParse(subject.colorHex?.replaceAll('#', 'FF') ?? 'FF6C63FF') ?? 0xFF6C63FF;
+                   final Color color = Color(colorCode);
+                   double progress = 0;
+                   if (subject.totalTopics > 0) {
+                     progress = subject.completedTopics / subject.totalTopics;
+                   }
+                   return InkWell(
+                     onTap: () => context.go('/exam/${examProvider.selectedExam?.id}/subject/${subject.id}'),
+                     borderRadius: BorderRadius.circular(20),
+                     child: _buildSubjectCard(subject.name, progress, color),
+                   );
+                 }).toList(),
                ),
              );
           },

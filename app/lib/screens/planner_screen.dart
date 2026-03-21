@@ -15,6 +15,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
   DateTime _selectedDay = DateTime.now();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PlanProvider>().fetchPlanForDate(_selectedDay);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -48,7 +56,10 @@ class _PlannerScreenState extends State<PlannerScreen> {
             final isSelected = isSameDay(day, _selectedDay);
             
             return GestureDetector(
-              onTap: () => setState(() => _selectedDay = day),
+              onTap: () {
+                setState(() => _selectedDay = day);
+                context.read<PlanProvider>().fetchPlanForDate(day);
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 width: 55,
@@ -93,7 +104,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
   Widget _buildPlannerList() {
     return Consumer<PlanProvider>(
       builder: (context, planProv, _) {
-        final items = planProv.planItems; // Should ideally filter by selectedDay
+        if (planProv.isLoading || planProv.isGenerating) {
+          return const Center(child: CircularProgressIndicator(color: AppTheme.primary));
+        }
+        
+        final items = planProv.planItems;
         if (items.isEmpty) {
           return Center(child: Text('Nothing scheduled for this day.', style: TextStyle(color: AppTheme.textSecondary)));
         }

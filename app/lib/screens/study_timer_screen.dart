@@ -39,7 +39,7 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> with TickerProvider
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_topicId != null && _examId != null) {
-        context.read<SessionProvider>().startSession(_topicId!, _examId!);
+        context.read<SessionProvider>().startSession(topicId: _topicId!, examId: _examId!);
         _loadTopicInfo();
       }
     });
@@ -164,8 +164,7 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> with TickerProvider
   }
 
   Widget _buildTimerCircle(SessionProvider session, Color color) {
-    int limit = session.isBreakTime ? 5 * 60 : 25 * 60;
-    double progress = session.elapsedSeconds / limit;
+    double progress = session.arcProgress;
 
     return Center(
       child: SizedBox(
@@ -342,7 +341,9 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> with TickerProvider
                       onPressed: () async {
                         await context.read<SessionProvider>().endSession(
                           notes: noteController.text,
-                          markComplete: markComplete,
+                          markTopicComplete: markComplete,
+                          topicId: _topicId,
+                          examId: _examId,
                         );
                         if (mounted) context.go('/home');
                       },

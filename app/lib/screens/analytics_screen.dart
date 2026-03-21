@@ -74,55 +74,71 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _buildReadinessHero() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.surfaceElevated),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 100,
-            height: 100,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CircularProgressIndicator(
-                  value: 0.68,
-                  strokeWidth: 10,
-                  backgroundColor: AppTheme.surfaceElevated,
-                  color: AppTheme.primary,
-                  strokeCap: StrokeCap.round,
-                ),
-                const Text(
-                  '68%',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-              ],
-            ),
+    return Consumer<ExamProvider>(
+      builder: (context, examProv, _) {
+        final exam = examProv.selectedExam;
+        double progress = 0;
+        int remaining = 0;
+        if (exam != null && exam.totalTopics > 0) {
+           progress = exam.completedTopics / exam.totalTopics;
+           remaining = exam.totalTopics - exam.completedTopics;
+        }
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppTheme.surfaceElevated),
           ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Exam Readiness',
-                  style: TextStyle(fontFamily: 'DM Sans', fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 100,
+                height: 100,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: progress > 0 ? progress : 0.01,
+                      strokeWidth: 10,
+                      backgroundColor: AppTheme.surfaceElevated,
+                      color: AppTheme.primary,
+                      strokeCap: StrokeCap.round,
+                    ),
+                    Text(
+                      '${(progress * 100).toInt()}%',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'You\',re doing great! Complete 12 more topics to reach 80% readiness.',
-                  style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Exam Readiness',
+                      style: TextStyle(fontFamily: 'DM Sans', fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      exam == null 
+                          ? 'No exam selected.' 
+                          : remaining == 0 
+                              ? 'You are 100% ready for your exam!'
+                              : 'You\'re doing great! Complete $remaining more topics to finish your curriculum.',
+                      style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      }
     );
   }
 
@@ -137,21 +153,40 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.surfaceElevated)),
           child: Column(
             children: [
-              Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: List.generate(35, (index) {
-                  // Mock highlighting
-                  bool active = [2, 5, 8, 9, 12, 14, 15, 16, 20, 21, 22, 28, 29, 30].contains(index);
-                  return Container(
-                    width: 16,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: active ? AppTheme.primary.withOpacity(0.3 + (index % 5) * 0.1) : AppTheme.surfaceElevated,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+              Consumer<AnalyticsProvider>(
+                builder: (context, provider, _) {
+                  final now = DateTime.now();
+                  final heatmap = provider.studyHeatmap;
+                  return Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: List.generate(35, (index) {
+                      // Generate back 35 days starting from today down
+                      final date = now.subtract(Duration(days: 34 - index));
+                      final dayKey = DateTime(date.year, date.month, date.day);
+                      final minutes = heatmap[dayKey] ?? 0;
+                      
+                      Color boxColor = AppTheme.surfaceElevated;
+                      if (minutes > 0) {
+                        double opacity = 0.3 + (minutes / 180) * 0.7; // assuming 180 is typical goal
+                        if (opacity > 1.0) opacity = 1.0;
+                        boxColor = AppTheme.primary.withOpacity(opacity);
+                      }
+                      
+                      return Tooltip(
+                        message: '${date.month}/${date.day}: $minutes mins',
+                        child: Container(
+                          width: 16,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: boxColor,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      );
+                    }),
                   );
-                }),
+                }
               ),
               const SizedBox(height: 12),
               Row(
@@ -184,48 +219,64 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _buildSubjectChart() {
-    return Container(
-      height: 200,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.surfaceElevated)),
-      child: BarChart(
-        BarChartData(
-          alignment: BarChartAlignment.spaceAround,
-          maxY: 20,
-          barTouchData: BarTouchData(enabled: false),
-          titlesData: FlTitlesData(
-            show: true,
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                getTitlesWidget: (value, meta) {
-                  const titles = ['MA', 'PH', 'CH', 'HI', 'GO'];
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(titles[value.toInt() % titles.length], style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
-                  );
-                },
+    return Consumer<AnalyticsProvider>(
+      builder: (context, provider, _) {
+        final breakdown = provider.subjectBreakdown;
+        if (breakdown.isEmpty) {
+          return Container(
+            height: 200,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.surfaceElevated)),
+            child: const Text('No data recorded yet', style: TextStyle(color: AppTheme.textSecondary)),
+          );
+        }
+
+        final keys = breakdown.keys.toList();
+        final maxMins = breakdown.values.fold<int>(0, (prev, e) => e > prev ? e : prev).toDouble();
+        final colors = [AppTheme.primary, AppTheme.accent, AppTheme.warning, AppTheme.amber, Colors.purpleAccent];
+
+        return Container(
+          height: 200,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.surfaceElevated)),
+          child: BarChart(
+            BarChartData(
+              alignment: BarChartAlignment.spaceAround,
+              maxY: maxMins > 0 ? maxMins + 10 : 20,
+              barTouchData: BarTouchData(enabled: false),
+              titlesData: FlTitlesData(
+                show: true,
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    getTitlesWidget: (value, meta) {
+                      if (value.toInt() >= keys.length) return const SizedBox.shrink();
+                      String title = keys[value.toInt()];
+                      if (title.length > 2) title = title.substring(0, 2).toUpperCase();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(title, style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+                      );
+                    },
+                  ),
+                ),
+                leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
               ),
+              gridData: const FlGridData(show: false),
+              borderData: FlBorderData(show: false),
+              barGroups: List.generate(keys.length, (index) {
+                return _buildBarGroup(index, breakdown[keys[index]]!.toDouble(), maxMins > 0 ? maxMins + 10 : 20, colors[index % colors.length]);
+              }),
             ),
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
-          gridData: const FlGridData(show: false),
-          borderData: FlBorderData(show: false),
-          barGroups: [
-            _buildBarGroup(0, 15, AppTheme.primary),
-            _buildBarGroup(1, 10, AppTheme.accent),
-            _buildBarGroup(2, 18, AppTheme.warning),
-            _buildBarGroup(3, 8, AppTheme.amber),
-            _buildBarGroup(4, 12, Colors.purpleAccent),
-          ],
-        ),
-      ),
+        );
+      }
     );
   }
 
-  BarChartGroupData _buildBarGroup(int x, double y, Color color) {
+  BarChartGroupData _buildBarGroup(int x, double y, double maxY, Color color) {
     return BarChartGroupData(
       x: x,
       barRods: [
@@ -234,7 +285,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           color: color,
           width: 16,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-          backDrawRodData: BackgroundBarChartRodData(show: true, toY: 20, color: AppTheme.surfaceElevated),
+          backDrawRodData: BackgroundBarChartRodData(show: true, toY: maxY, color: AppTheme.surfaceElevated),
         ),
       ],
     );

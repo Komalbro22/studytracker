@@ -22,21 +22,34 @@ class PlanProvider extends ChangeNotifier {
   double get completionRate => totalCount > 0 ? (completedCount / totalCount) : 0.0;
 
   Future<void> loadOrGeneratePlan() async {
+    final today = DateTime.now();
+    await fetchPlanForDate(today);
+  }
+
+  Future<void> fetchPlanForDate(DateTime date) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _todaysPlan = await _aiPlannerService.fetchTodaysPlan();
+      final dateStr = date.toIso8601String().substring(0, 10);
+      final todayStr = DateTime.now().toIso8601String().substring(0, 10);
       
-      if (_todaysPlan == null) {
+      DailyPlan? fetchedPlan = await _aiPlannerService.fetchPlanByDate(dateStr);
+      
+      // Only auto-generate if it's today's date
+      if (fetchedPlan == null && dateStr == todayStr) {
         _isGenerating = true;
         notifyListeners();
-        _todaysPlan = await _aiPlannerService.generateDailyPlan();
+        fetchedPlan = await _aiPlannerService.generateDailyPlan();
       }
 
-      if (_todaysPlan != null) {
-        _planItems = await _aiPlannerService.fetchPlanItems(_todaysPlan!.id);
+      if (fetchedPlan != null) {
+        _planItems = await _aiPlannerService.fetchPlanItems(fetchedPlan.id);
+        if (dateStr == todayStr) _todaysPlan = fetchedPlan;
+      } else {
+        _planItems = [];
+        if (dateStr == todayStr) _todaysPlan = null;
       }
     } catch (e) {
       _errorMessage = e.toString();

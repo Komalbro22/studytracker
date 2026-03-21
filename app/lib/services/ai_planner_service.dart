@@ -280,27 +280,25 @@ Respond ONLY in this exact JSON format, no other text:
   // ── FETCH TODAY'S PLAN ──
 
   Future<DailyPlan?> fetchTodaysPlan() async {
+    final todayStr = DateTime.now().toIso8601String().split('T').first;
+    return fetchPlanByDate(todayStr);
+  }
+
+  Future<DailyPlan?> fetchPlanByDate(String dateStr) async {
     try {
       final userId = _supabase.auth.currentUser?.id;
       if (userId == null) return null;
 
-      final todayStr = DateTime.now().toIso8601String().split('T').first;
-
       final data = await _supabase
           .from(SupabaseService.dailyPlans)
-          .select('*, daily_plan_items(*, topics(*))')
+          .select()
           .eq('user_id', userId)
-          .eq('plan_date', todayStr)
+          .eq('plan_date', dateStr)
           .maybeSingle();
 
       if (data == null) return null;
 
-      // Map root plan
-      DailyPlan plan = DailyPlan.fromJson(data);
-      
-      // Note: In local model DailyPlan, we might need to handle the List of items.
-      // If models don't have nested List<DailyPlanItem>, we fetch them separately below.
-      return plan;
+      return DailyPlan.fromJson(data);
     } catch (e) {
       debugPrint('Error fetching today\'s plan: $e');
       return null;

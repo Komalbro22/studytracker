@@ -19,6 +19,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FlashcardProvider>().fetchDueCards();
+      context.read<FlashcardProvider>().fetchFlashcards();
       context.read<ExamProvider>().fetchExams();
     });
   }
@@ -125,12 +126,19 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   }
 
   Widget _buildStatsRow() {
-    return Row(
-      children: [
-        _buildStatCard('Learning', '12', AppTheme.primary),
-        const SizedBox(width: 16),
-        _buildStatCard('Mastered', '84', AppTheme.accent),
-      ],
+    return Consumer<FlashcardProvider>(
+      builder: (context, provider, _) {
+        final total = provider.flashcards.length;
+        final mastered = provider.flashcards.where((c) => c.intervalDays >= 21).length;
+        final learning = total - mastered;
+        return Row(
+          children: [
+            _buildStatCard('Learning', learning.toString(), AppTheme.primary),
+            const SizedBox(width: 16),
+            _buildStatCard('Mastered', mastered.toString(), AppTheme.accent),
+          ],
+        );
+      }
     );
   }
 
@@ -156,10 +164,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   }
 
   Widget _buildSubjectDeckList() {
-    return Consumer<ExamProvider>(
-      builder: (context, examProv, _) {
-        // Mocking subject decks for now
-        final subjects = ['Mathematics', 'Physics', 'History', 'Constitution'];
+    return Consumer2<ExamProvider, FlashcardProvider>(
+      builder: (context, examProv, flashProv, _) {
+        final subjects = examProv.subjects;
+        if (subjects.isEmpty) {
+          return const Center(child: Text('No subjects found. Add subjects first.', style: TextStyle(color: AppTheme.textSecondary)));
+        }
         
         return Column(
           children: subjects.map((sub) => _buildDeckTile(sub)).toList(),
@@ -168,7 +178,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     );
   }
 
-  Widget _buildDeckTile(String name) {
+  Widget _buildDeckTile(Subject subject) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -190,13 +200,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('24 cards • 3 due today', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                Text(subject.name, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                Text('Review subject cards', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
               ],
             ),
           ),
           IconButton(
-            onPressed: () => _startReview(subject: name),
+            onPressed: () => _startReview(subject: subject.id),
             icon: const Icon(Icons.play_circle_fill_rounded, color: AppTheme.primary, size: 32),
           ),
         ],

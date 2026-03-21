@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/index.dart';
 import '../services/exam_service.dart';
 
@@ -25,11 +26,27 @@ class ExamProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      _exams = await _examService.fetchActiveExams();
-      // Fetch at-risk counts for each exam
-      for (var exam in _exams) {
-        final topics = await _examService.fetchAllExamTopics(exam.id);
-        _atRiskCounts[exam.id] = topics.where((t) => t.isAtRisk).length;
+      final response = await Supabase.instance.client
+          .from('exams')
+          .select('*, subjects(*)')
+          .eq('is_active', true)
+          .order('exam_date', ascending: true);
+
+      _exams = (response as List).map((json) => Exam.fromJson(json)).toList();
+
+      if (response.isNotEmpty) {
+        final firstExamSubjects = response.first['subjects'] as List?;
+        if (firstExamSubjects != null) {
+          _subjects = firstExamSubjects.map((s) => Subject.fromJson(s)).toList();
+        } else {
+          _subjects = [];
+        }
+        
+        if (_selectedExam == null && _exams.isNotEmpty) {
+           _selectedExam = _exams.first;
+        }
+      } else {
+        _subjects = [];
       }
     } catch (e) {
       debugPrint('Error fetching exams: $e');
@@ -56,7 +73,21 @@ class ExamProvider extends ChangeNotifier {
 
   Future<void> fetchChaptersForSubject(String subjectId) async {
     try {
-      final chapters = await _examService.fetchChapters(subjectId);
+      final response = await Supabase.instance.client
+          .from('chapters')
+          .select('*, topics(*)')
+          .eq('subject_id', subjectId)
+          .order('display_order', ascending: true);
+
+      final chapters = (response as List).map((json) {
+        final chapter = Chapter.fromJson(json);
+        final topicsList = json['topics'] as List?;
+        if (topicsList != null) {
+          _topicsByChapter[chapter.id] = topicsList.map((t) => Topic.fromJson(t)).toList();
+        }
+        return chapter;
+      }).toList();
+
       _chaptersBySubject[subjectId] = chapters;
       notifyListeners();
     } catch (e) {

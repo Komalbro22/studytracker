@@ -37,16 +37,12 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
       await examProv.fetchSubjectsForExam(widget.examId);
     }
     
-    _subject = examProv.subjects.firstWhere((s) => s.id == widget.subjectId);
+    try {
+      _subject = examProv.subjects.firstWhere((s) => s.id == widget.subjectId);
+    } catch (_) { }
     
-    // Fetch chapters
+    // Fetch chapters and their topics together
     await examProv.fetchChaptersForSubject(widget.subjectId);
-    
-    // For each chapter, fetch topics (simplified: fetch all topics for exam and filter, or fetch per chapter)
-    final chapters = examProv.chaptersBySubject[widget.subjectId] ?? [];
-    for (var chap in chapters) {
-      await examProv.fetchTopicsForChapter(chap.id);
-    }
 
     if (mounted) setState(() => _isLoading = false);
   }

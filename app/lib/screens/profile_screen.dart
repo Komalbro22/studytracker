@@ -51,9 +51,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 32),
                   const Text('ACCOUNT', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textSecondary, letterSpacing: 1.5)),
                   const SizedBox(height: 16),
-                  _buildAccountTile(Icons.person_outline_rounded, 'Edit Profile'),
-                  _buildAccountTile(Icons.lock_outline_rounded, 'Security'),
-                  _buildAccountTile(Icons.help_outline_rounded, 'Help & Support'),
+                  _buildAccountTile(Icons.person_outline_rounded, 'Edit Profile', _showEditProfileModal),
+                  _buildAccountTile(Icons.lock_outline_rounded, 'Security', () {}),
+                  _buildAccountTile(Icons.help_outline_rounded, 'Help & Support', () {}),
                   const SizedBox(height: 40),
                   SizedBox(
                     width: double.infinity,
@@ -202,7 +202,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               divisions: 15,
               onChanged: (val) => setState(() => _dailyGoalValue = val),
               onChangeEnd: (val) {
-                // TODO: Update goal in DB
+                context.read<AuthProvider>().updateProfile({'daily_study_goal_minutes': val.toInt()});
               },
             ),
           ),
@@ -228,7 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildAccountTile(IconData icon, String title) {
+  Widget _buildAccountTile(IconData icon, String title, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ListTile(
@@ -237,7 +237,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
         trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.surfaceElevated),
         tileColor: AppTheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        onTap: () {},
+        onTap: onTap,
+      ),
+    );
+  }
+
+  void _showEditProfileModal() {
+    final auth = context.read<AuthProvider>();
+    final currentName = auth.profile?.fullName ?? '';
+    final nameController = TextEditingController(text: currentName);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.background,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => Padding(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Edit Profile', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+            const SizedBox(height: 24),
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Full Name'),
+              style: const TextStyle(color: Colors.white),
+            ),
+            const SizedBox(height: 32),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () async {
+                  await auth.updateProfile({'full_name': nameController.text.trim()});
+                  if (context.mounted) Navigator.pop(context);
+                },
+                child: const Text('Save Changes'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
